@@ -59,7 +59,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.0")
+    .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.1")
 ]
 ```
 
@@ -271,6 +271,10 @@ local queue. The same response ID and monotonic snapshot version are used from
 the initial question through final delivery, so retries cannot overwrite newer
 answers. Completed responses become eligible for server delivery; a local save is
 not proof that Slack received the response. Use the delivery receipt to verify it.
+
+If encrypted storage is unavailable, such as in an unsigned Simulator build without
+Keychain access, the form keeps working: feedback is held in memory and sent, but
+unsent feedback is lost if the app quits first.
 
 Voice recordings are written to a protected temporary file, limited to two
 minutes, and retained while transcription can be retried. Once the transcript is

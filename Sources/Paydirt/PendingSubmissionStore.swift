@@ -74,10 +74,27 @@ class PendingSubmissionStore {
     private var acknowledgedVersions: [UUID: Int] = [:]
     private let testRead: (() -> [PendingSubmission]?)?
     private let testWrite: (([PendingSubmission]) -> Bool)?
+    private let testStorageURL: URL?
+    private let testEncryptionKey: (() -> SymmetricKey?)?
 
-    init(read: (() -> [PendingSubmission]?)? = nil, write: (([PendingSubmission]) -> Bool)? = nil) {
+    /// Holds feedback while encrypted storage is unavailable, for example in an
+    /// unsigned Simulator build without Keychain access. Feedback is still sent,
+    /// and moves to disk once storage works, but it is never written unencrypted.
+    private var heldInMemory: [PendingSubmission] = []
+    private var storedQueueIsUnreadable = false
+
+    private enum WriteResult { case written, encryptionUnavailable, failed }
+
+    init(
+        read: (() -> [PendingSubmission]?)? = nil,
+        write: (([PendingSubmission]) -> Bool)? = nil,
+        storageURL: URL? = nil,
+        encryptionKey: (() -> SymmetricKey?)? = nil
+    ) {
         testRead = read
         testWrite = write
+        testStorageURL = storageURL
+        testEncryptionKey = encryptionKey
         if read == nil { migrateLegacyQueueIfNeeded() }
     }
 
@@ -117,6 +134,14 @@ class PendingSubmissionStore {
 
     private func loadInternal() -> [PendingSubmission]? {
         if let testRead { return testRead() }
+        let stored = loadStored()
+        storedQueueIsUnreadable = stored == nil
+        let heldIds = Set(heldInMemory.map(\.id))
+        return (stored ?? []).filter { !heldIds.contains($0.id) } + heldInMemory
+    }
+
+    /// Returns nil when a stored queue exists but cannot be read.
+    private func loadStored() -> [PendingSubmission]? {
         guard FileManager.default.fileExists(atPath: storageURL.path) else {
             return []
         }
@@ -137,15 +162,35 @@ class PendingSubmissionStore {
         queue.sync { loadInternal() ?? [] }
     }
 
-    @discardableResult
+    /// Call after `loadInternal()`, which detects an unreadable stored queue.
     private func persist(_ submissions: [PendingSubmission]) -> Bool {
         if let testWrite { return testWrite(submissions) }
+        // Never overwrite an encrypted queue that could not be read.
+        let result = storedQueueIsUnreadable ? .encryptionUnavailable : writeEncrypted(submissions)
+        switch result {
+        case .written:
+            heldInMemory = []
+            return true
+        case .encryptionUnavailable:
+            heldInMemory = submissions
+            PaydirtLogger.shared.warning("Queue", "Encrypted storage is unavailable; feedback is held in memory until it is sent")
+            return true
+        case .failed:
+            return false
+        }
+    }
+
+    private func writeEncrypted(_ submissions: [PendingSubmission]) -> WriteResult {
         do {
             if submissions.isEmpty {
                 if FileManager.default.fileExists(atPath: storageURL.path) {
                     try FileManager.default.removeItem(at: storageURL)
                 }
-                return true
+                return .written
+            }
+
+            guard let key = loadOrCreateEncryptionKey() else {
+                return .encryptionUnavailable
             }
 
             try FileManager.default.createDirectory(
@@ -154,33 +199,29 @@ class PendingSubmissionStore {
                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
             )
 
-            guard let key = loadOrCreateEncryptionKey() else {
-                return false
-            }
-
             let data = try JSONEncoder().encode(submissions)
             let sealed = try AES.GCM.seal(data, using: key)
             guard let encryptedData = sealed.combined else {
-                return false
+                return .failed
             }
             try encryptedData.write(
                 to: storageURL,
                 options: [.atomic, .completeFileProtectionUnlessOpen]
             )
-            return true
+            return .written
         } catch {
             PaydirtLogger.shared.error("Queue", "Encrypted queue write failed: \(error.localizedDescription)")
-            return false
+            return .failed
         }
     }
 
     private var storageDirectoryURL: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        testStorageURL?.deletingLastPathComponent() ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Paydirt", isDirectory: true)
     }
 
     private var storageURL: URL {
-        storageDirectoryURL.appendingPathComponent("pending-submissions.dat")
+        testStorageURL ?? storageDirectoryURL.appendingPathComponent("pending-submissions.dat")
     }
 
     private func migrateLegacyQueueIfNeeded() {
@@ -191,7 +232,8 @@ class PendingSubmissionStore {
                 return
             }
 
-            if persist(submissions) {
+            // Keep the legacy copy until it is safely on disk.
+            if writeEncrypted(submissions) == .written {
                 UserDefaults.standard.removeObject(forKey: legacyDefaultsKey)
                 PaydirtLogger.shared.info("Queue", "Migrated pending submissions to encrypted storage")
             }
@@ -199,6 +241,7 @@ class PendingSubmissionStore {
     }
 
     private func loadOrCreateEncryptionKey() -> SymmetricKey? {
+        if let testEncryptionKey { return testEncryptionKey() }
         if let storedKey = loadEncryptionKey() {
             return SymmetricKey(data: storedKey)
         }

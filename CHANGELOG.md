@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.1
+
+- Keep the form working when the Keychain is unavailable, such as in an unsigned Simulator build, or when a queue restored from a backup cannot be decrypted. Feedback is held in memory and still sent, instead of the form showing "Could not save feedback on this device". It is never written to disk unencrypted. No visual changes.
+
 ## 2.3.0 — Candidate
 
 - Ask Paydirt before presenting a cancellation form (`POST /api/cancellations/decide`). The server skips promotional grants, cancellations detected more than 14 days ago, cancellations already asked of the same user on any device, and apps without an enabled form, and it records every decision.
