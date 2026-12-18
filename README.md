@@ -85,13 +85,6 @@ Paydirt.presentForm(
     userId: "user_123",  // optional
     metadata: ["plan": "pro"]  // optional
 )
-
-// The instance API is also available
-Paydirt.shared.presentForm(
-    formId: "your_form_id",
-    userId: "user_123",  // optional
-    metadata: ["plan": "pro"]  // optional
-)
 ```
 
 ## Features
@@ -217,6 +210,11 @@ when:
 - the same cancellation was already asked of the same user, on any device or
   after a reinstall;
 - the app has no enabled form of the needed type.
+
+Paydirt detects a cancellation inside the app, not on a server. The form
+appears the next time the person opens the app after turning off renewal, while
+the subscription is still active. Someone who cancels and does not open the app
+again before the subscription ends is not asked.
 
 Paydirt records every decision, including skips, so you can see how many
 detected cancellations were shown a form. Once the form appears, the SDK
