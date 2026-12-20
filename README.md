@@ -158,6 +158,12 @@ Paydirt.enableRevenueCatIntegration(
 )
 ```
 
+To see each person's current RevenueCat status on every response, Suggest a
+Feature included, connect RevenueCat on the app's Settings page at paydirt.ai.
+You paste a RevenueCat project ID and a read-only secret key there yourself.
+Paydirt looks the person up on its server, so the app needs no update; pass
+their RevenueCat app user ID as `userId` when presenting a form.
+
 ### Superwall
 
 Copy [`PaydirtSuperwallAdapter.swift`](IntegrationTemplates/PaydirtSuperwallAdapter.swift)
