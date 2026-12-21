@@ -26,6 +26,8 @@ struct PaydirtFormContainer: View {
     @State private var shouldDismiss = false
     @State private var viewModel: PaydirtFormViewModel?
     @State private var completionReported = false
+    /// The phone's own text-size setting, read before the form locks its text to the standard size.
+    @Environment(\.dynamicTypeSize) private var systemTextSize
 
     var body: some View {
         ZStack {
@@ -48,15 +50,22 @@ struct PaydirtFormContainer: View {
                             viewModel: vm,
                             theme: theme,
                             onCompletion: reportCompletion,
-                            onDismiss: dismiss
+                            onDismiss: dismiss,
+                            questionTextSize: PaydirtTextSize.question(for: systemTextSize)
                         )
                         .onAppear { onPresented?() }
                     }
                 }
                 // VoiceOver's dismiss gesture (two-finger scrub) closes the form, as a tap outside does.
                 .accessibilityAction(.escape) { abandonAndDismiss() }
+                // The text box is a UIKit view that the action above does not reach, so the
+                // hosting controller answers the same gesture through this relay.
+                .onAppear { PaydirtEscapeRelay.close = { abandonAndDismiss() } }
+                .onDisappear { PaydirtEscapeRelay.close = nil }
             }
         }
+        // One text size for everyone. Only the question follows the phone's text-size setting, within limits.
+        .dynamicTypeSize(.large)
         .opacity(isPresented ? 1 : 0)
         .animation(.easeInOut(duration: 0.3), value: isPresented)
         .task {
@@ -169,6 +178,8 @@ struct PaydirtCancellationContainer: View {
     @State private var shouldDismiss = false
     @State private var viewModel: PaydirtFormViewModel?
     @State private var completionReported = false
+    /// The phone's own text-size setting, read before the form locks its text to the standard size.
+    @Environment(\.dynamicTypeSize) private var systemTextSize
 
     var body: some View {
         ZStack {
@@ -191,15 +202,22 @@ struct PaydirtCancellationContainer: View {
                             viewModel: vm,
                             theme: theme,
                             onCompletion: reportCompletion,
-                            onDismiss: dismiss
+                            onDismiss: dismiss,
+                            questionTextSize: PaydirtTextSize.question(for: systemTextSize)
                         )
                         .onAppear { onPresented?() }
                     }
                 }
                 // VoiceOver's dismiss gesture (two-finger scrub) closes the form, as a tap outside does.
                 .accessibilityAction(.escape) { abandonAndDismiss() }
+                // The text box is a UIKit view that the action above does not reach, so the
+                // hosting controller answers the same gesture through this relay.
+                .onAppear { PaydirtEscapeRelay.close = { abandonAndDismiss() } }
+                .onDisappear { PaydirtEscapeRelay.close = nil }
             }
         }
+        // One text size for everyone. Only the question follows the phone's text-size setting, within limits.
+        .dynamicTypeSize(.large)
         .opacity(isPresented ? 1 : 0)
         .animation(.easeInOut(duration: 0.3), value: isPresented)
         .task {
@@ -340,5 +358,30 @@ struct PaydirtErrorView: View {
         .shadow(radius: 10)
         .padding(.horizontal, 40)
         .preferredColorScheme(theme.preferredColorScheme)
+    }
+}
+
+/// Text sizes in the form. Everything is the standard size except the question, which grows with the
+/// phone's text-size setting up to `largestQuestion`, so the card stays small enough to tap away from.
+enum PaydirtTextSize {
+    static let largestQuestion: DynamicTypeSize = .accessibility1
+
+    static func question(for system: DynamicTypeSize) -> DynamicTypeSize {
+        min(max(system, .large), largestQuestion)
+    }
+}
+
+/// What VoiceOver's dismiss gesture should do for the form on screen. One form shows at a time.
+enum PaydirtEscapeRelay {
+    static var close: (() -> Void)?
+}
+
+/// Hosts a Paydirt form. UIKit asks the view controller to handle VoiceOver's dismiss gesture
+/// (two-finger scrub), which covers focus on the UIKit text box as well as the SwiftUI elements.
+final class PaydirtHostingController: UIHostingController<AnyView> {
+    override func accessibilityPerformEscape() -> Bool {
+        guard let close = PaydirtEscapeRelay.close else { return false }
+        close()
+        return true
     }
 }

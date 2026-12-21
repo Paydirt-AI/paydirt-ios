@@ -316,7 +316,7 @@ public final class Paydirt: NSObject {
         if let theme = theme {
             self.theme = theme
         }
-        PaydirtLogger.shared.info("SDK", "Paydirt SDK v2.3.2 configured")
+        PaydirtLogger.shared.info("SDK", "Paydirt SDK v2.3.3 configured")
 
         // Retry any pending submissions from previous sessions
         let apiClient = PaydirtAPIClient(apiKey: apiKey, baseURL: self.baseURL)
@@ -457,8 +457,8 @@ public final class Paydirt: NSObject {
             return
         }
 
-        var hostingController: UIHostingController<AnyView>!
-        hostingController = UIHostingController(
+        var hostingController: PaydirtHostingController!
+        hostingController = PaydirtHostingController(
             rootView: showForm(
                 formId: formId,
                 userId: userId,
@@ -527,8 +527,8 @@ public final class Paydirt: NSObject {
             return
         }
 
-        var hostingController: UIHostingController<AnyView>!
-        hostingController = UIHostingController(
+        var hostingController: PaydirtHostingController!
+        hostingController = PaydirtHostingController(
             rootView: showCancellationForm(
                 userId: currentUserId,
                 metadata: ["source": "manual_cancellation"],
@@ -585,8 +585,8 @@ public final class Paydirt: NSObject {
         let presenter = topViewController(from: root)
         guard presenter.viewIfLoaded?.window != nil,
               !presenter.isBeingPresented, !presenter.isBeingDismissed else { return false }
-        var hostingController: UIHostingController<AnyView>!
-        hostingController = UIHostingController(rootView: AnyView(PaydirtFormContainer(
+        var hostingController: PaydirtHostingController!
+        hostingController = PaydirtHostingController(rootView: AnyView(PaydirtFormContainer(
             formId: formId,
             userId: userId ?? currentUserId,
             metadata: metadata,

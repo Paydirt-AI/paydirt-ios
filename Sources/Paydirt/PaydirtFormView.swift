@@ -15,6 +15,8 @@ struct PaydirtFormView: View {
     let theme: PaydirtTheme
     let onCompletion: (Bool) -> Void
     let onDismiss: () -> Void
+    /// The question is the only text that follows the phone's text-size setting, within limits.
+    var questionTextSize: DynamicTypeSize = .large
 
     var body: some View {
         VStack(spacing: 20) {
@@ -22,6 +24,7 @@ struct PaydirtFormView: View {
             Text(viewModel.currentQuestion)
                 .font(.title2)
                 .fontWeight(.medium)
+                .dynamicTypeSize(questionTextSize)
                 .foregroundColor(theme.primaryText)
                 .multilineTextAlignment(.center)
                 .opacity(viewModel.titleOpacity)
@@ -312,6 +315,8 @@ private struct PaydirtNudgingArrow: View {
         Image(systemName: "arrow.right")
             .font(.system(size: 20))
             .foregroundColor(color)
+            // Decorative: VoiceOver reads "Tap here" and the mic button, not "Right".
+            .accessibilityHidden(true)
             .offset(x: nudged ? 6 : 0)
             .onAppear {
                 guard !reduceMotion else { return }

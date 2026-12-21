@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.3
+
+- The form uses one text size for everyone. Only the question follows the phone's text-size setting, and only up to a limit (three lines at most for a typical question), so the card stays small enough to tap away from. Before, every text in the form grew with that setting, with no limit.
+- VoiceOver's dismiss gesture (two-finger scrub) now closes the form when focus is on the text box. In 2.3.2 it worked from every other element.
+- VoiceOver no longer reads the hint's arrow as "Right".
+
 ## 2.3.2
 
 - Remove the Finish button from the form. The person ends the form by closing it: tapping outside the card, or Dismiss after an error, now completes the feedback with every answer submitted so far, and `onCompletion` reports `true`. Closing before any answer is submitted still abandons, and text typed but not submitted is still dropped.
