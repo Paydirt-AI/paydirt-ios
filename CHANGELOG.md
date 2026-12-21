@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.2
+
+- Remove the Finish button from the form. The person ends the form by closing it: tapping outside the card, or Dismiss after an error, now completes the feedback with every answer submitted so far, and `onCompletion` reports `true`. Closing before any answer is submitted still abandons, and text typed but not submitted is still dropped.
+- VoiceOver's dismiss gesture (two-finger scrub) closes the form, as a tap outside does.
+- Hide the "Tell us..." placeholder while a voice answer is being recorded.
+- The arrow in the "Tap here" hint nudges toward the mic and back; it stays still when Reduce Motion is on.
+- Make the form card about 10% shorter (answer area 158 points, was 200), so there is more room to tap away with the keyboard open. The error message is tightened to fit.
+
 ## 2.3.1
 
 - Keep the form working when the Keychain is unavailable, such as in an unsigned Simulator build, or when a queue restored from a backup cannot be decrypted. Feedback is held in memory and still sent, instead of the form showing "Could not save feedback on this device". It is never written to disk unencrypted. No visual changes.

@@ -94,8 +94,9 @@ struct PaydirtFormView: View {
                 .accessibilityLabel("Feedback answer")
                 .accessibilityHint("Enter your response to the current question")
 
-            // Placeholder text when empty - MUST match TextEditor padding exactly
-            if viewModel.feedbackText.isEmpty && viewModel.networkError == nil && !viewModel.isLoading {
+            // Placeholder text when empty - MUST match TextEditor padding exactly.
+            // Hidden while recording: the person is talking, not typing.
+            if viewModel.feedbackText.isEmpty && viewModel.networkError == nil && !viewModel.isLoading && !viewModel.isRecording {
                 Text("Tell us...")
                     .font(.body)
                     .foregroundColor(theme.secondaryText)
@@ -120,16 +121,19 @@ struct PaydirtFormView: View {
                     .transition(.opacity)
             }
         }
-        .frame(height: 200)
+        // 158 keeps the whole card about 10% shorter than the earlier 200, leaving
+        // more room to tap away, above all with the keyboard open.
+        .frame(height: 158)
         .animation(.easeInOut(duration: 0.3), value: viewModel.networkError)
     }
 
     /// Error overlay UI with retry and dismiss options
     private func errorOverlay(message: String) -> some View {
-        VStack(spacing: 16) {
+        // Spacing and icon are sized so the message, both buttons and "Use text" fit the answer area.
+        VStack(spacing: 10) {
             // Error icon
             Image(systemName: "wifi.exclamationmark")
-                .font(.system(size: 36))
+                .font(.system(size: 28))
                 .foregroundColor(theme.error)
 
             // Error message
@@ -244,15 +248,6 @@ struct PaydirtFormView: View {
     /// Default controls - mic only, checkmark when typing
     private var defaultControls: some View {
         HStack {
-            if viewModel.hasSubmittedResponse || !viewModel.feedbackText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Button("Finish") {
-                    isTextEditorFocused = false
-                    viewModel.completeFeedback()
-                }
-                .font(.subheadline.weight(.medium))
-                .foregroundColor(theme.primaryText)
-                .accessibilityLabel("Finish and send feedback")
-            }
             Spacer()
 
             if viewModel.feedbackText.isEmpty {
@@ -299,12 +294,34 @@ struct PaydirtFormView: View {
                 Text("Tap here")
                     .font(.system(size: 20))
                     .foregroundColor(theme.secondaryText)
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 20))
-                    .foregroundColor(theme.secondaryText)
+                PaydirtNudgingArrow(color: theme.secondaryText)
             }
             .padding(.trailing, 80) // Position to left of mic button
         }
+    }
+}
+
+/// The hint's arrow, nudging toward the mic and back. It moves with an offset, so
+/// nothing around it shifts, and it stays still when Reduce Motion is on.
+private struct PaydirtNudgingArrow: View {
+    let color: Color
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var nudged = false
+
+    var body: some View {
+        Image(systemName: "arrow.right")
+            .font(.system(size: 20))
+            .foregroundColor(color)
+            .offset(x: nudged ? 6 : 0)
+            .onAppear {
+                guard !reduceMotion else { return }
+                // Started after the first layout so the form's own appearance is not animated with it.
+                DispatchQueue.main.async {
+                    withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) {
+                        nudged = true
+                    }
+                }
+            }
     }
 }
 
@@ -516,7 +533,7 @@ class PaydirtFormViewModel: NSObject, ObservableObject {
             // Clear error state on success
             networkError = nil
 
-            // The closing text is shown like a question; then finish exactly as Finish does.
+            // The closing text is shown like a question; then the form completes by itself.
             if response.is_complete {
                 scheduleAutoFinish()
             }
@@ -656,7 +673,7 @@ class PaydirtFormViewModel: NSObject, ObservableObject {
 
         guard !isFinalized else { return }
 
-        // Only the explicit Finish action may accept an editor draft.
+        // An editor draft is accepted only when the caller left it in place; dismissal clears it first.
         let draft = feedbackText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !draft.isEmpty {
             conversation.append(ConversationMessage(role: "user", content: draft, input_type: "text"))
@@ -735,8 +752,8 @@ class PaydirtFormViewModel: NSObject, ObservableObject {
         onCompletion?(conversation)
     }
 
-    /// Finish through the same path as the user's Finish tap. `completeFeedback`
-    /// is guarded by `isFinalized`, so a manual Finish or dismissal first wins.
+    /// Complete through the same path as closing the form. `completeFeedback`
+    /// is guarded by `isFinalized`, so a dismissal that comes first wins.
     private func scheduleAutoFinish() {
         guard autoFinishTask == nil else { return }
         let delay = autoFinishDelayNanoseconds
@@ -778,9 +795,10 @@ class PaydirtFormViewModel: NSObject, ObservableObject {
 
     func abandonFeedback() {
         guard !isFinalized else { return }
-        // Leaving during the closing thank-you still counts as a finished interview.
+        // The person ends the form by closing it. Once they have submitted at least
+        // one answer, closing completes the feedback with the answers given so far.
         // An unaccepted editor draft is dropped, as on any dismissal.
-        if isInterviewComplete, hasSubmittedResponse {
+        if hasSubmittedResponse {
             feedbackText = ""
             completeFeedback()
             // A failed local save leaves the form open; fall back to abandoning it.

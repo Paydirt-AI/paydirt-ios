@@ -53,6 +53,8 @@ struct PaydirtFormContainer: View {
                         .onAppear { onPresented?() }
                     }
                 }
+                // VoiceOver's dismiss gesture (two-finger scrub) closes the form, as a tap outside does.
+                .accessibilityAction(.escape) { abandonAndDismiss() }
             }
         }
         .opacity(isPresented ? 1 : 0)
@@ -194,6 +196,8 @@ struct PaydirtCancellationContainer: View {
                         .onAppear { onPresented?() }
                     }
                 }
+                // VoiceOver's dismiss gesture (two-finger scrub) closes the form, as a tap outside does.
+                .accessibilityAction(.escape) { abandonAndDismiss() }
             }
         }
         .opacity(isPresented ? 1 : 0)

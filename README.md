@@ -59,7 +59,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.1")
+    .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.2")
 ]
 ```
 
@@ -231,8 +231,8 @@ form lookup.
 
 The form also closes itself when the interview is done: the closing line
 appears like any question, then the response is completed and delivered
-about 1.8 seconds later, exactly as if the user tapped Finish. Dismissing
-the form during the closing line also completes it.
+about 1.8 seconds later. Dismissing the form during the closing line also
+completes it.
 
 ## In-app placement
 
@@ -286,8 +286,10 @@ saved to the encrypted queue, retries use that text rather than re-uploading aud
 Recordings are removed after durable transcription, discard, or stale-file cleanup
 (on form startup for files older than 24 hours).
 
-Only the explicit **Finish** action completes feedback. Closing the overlay or
-choosing **Dismiss** after an error abandons the conversation; restarting an app
+The form has no Finish button: the person ends it by closing it. Closing the
+overlay, or choosing **Dismiss** after an error, completes the feedback with every
+answer submitted so far. Closing before any answer is submitted abandons the
+conversation, and text typed but not submitted is dropped. Restarting an app
 never promotes an interrupted draft to completed feedback. Interrupted local
 drafts expire after seven days. Failed local writes keep the form open with a retry
 option rather than reporting a successful save.

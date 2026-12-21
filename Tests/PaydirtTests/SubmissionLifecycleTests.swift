@@ -227,7 +227,7 @@ final class SubmissionLifecycleTests: XCTestCase {
     }
 
     @MainActor
-    func testErrorDismissAfterAcceptedAnswerAbandonsWithoutCompletion() async {
+    func testErrorDismissAfterAcceptedAnswerKeepsTheAnswer() async {
         let memory = MemoryQueue(), client = StubClient()
         await client.configure(followUpFailures: 1)
         var callbacks = 0
@@ -236,12 +236,15 @@ final class SubmissionLifecycleTests: XCTestCase {
         vm.processTextFeedback()
         await waitUntil { !vm.isLoading }
         XCTAssertNotNil(vm.networkError)
+        // The follow-up failed, but the answer was accepted: dismissing sends it.
         vm.dismissWithError()
+        XCTAssertEqual(callbacks, 1)
+        XCTAssertEqual(memory.store.load().first?.status, "completed")
+        XCTAssertEqual(memory.store.load().first?.conversation.filter { $0.role == "user" }.map(\.content), ["An accepted answer"])
         await memory.store.retryPending(using: client)
         let statuses = await client.statuses
-        XCTAssertFalse(statuses.contains("completed"))
-        XCTAssertEqual(memory.store.load().first?.status, "abandoned")
-        XCTAssertEqual(callbacks, 0)
+        XCTAssertTrue(statuses.contains("completed"))
+        XCTAssertFalse(statuses.contains("abandoned"))
     }
 
     @MainActor
@@ -341,7 +344,7 @@ final class SubmissionLifecycleTests: XCTestCase {
     }
 
     @MainActor
-    func testDismissBeforeInterviewCompleteStillAbandons() async {
+    func testClosingAfterAnAnswerCompletesWithTheAnswersGiven() async {
         let memory = MemoryQueue(), client = StubClient()
         var submissions = 0
         let vm = model(memory, client, submitted: { _ in submissions += 1 })
@@ -349,9 +352,26 @@ final class SubmissionLifecycleTests: XCTestCase {
         vm.processTextFeedback()
         await waitUntil { !vm.isLoading }
         XCTAssertFalse(vm.isInterviewComplete)
+        // The person ends the form by closing it; there is no Finish button.
+        vm.feedbackText = "typed but never submitted"
+        vm.abandonFeedback()
+        vm.abandonFeedback()
+        XCTAssertEqual(submissions, 1)
+        let saved = memory.store.load().first
+        XCTAssertEqual(saved?.status, "completed")
+        XCTAssertEqual(saved?.conversation.filter { $0.role == "user" }.map(\.content), ["Not using it"])
+    }
+
+    @MainActor
+    func testClosingBeforeAnyAnswerAbandons() async {
+        let memory = MemoryQueue(), client = StubClient()
+        var submissions = 0
+        let vm = model(memory, client, submitted: { _ in submissions += 1 })
+        vm.feedbackText = "typed but never submitted"
         vm.abandonFeedback()
         XCTAssertEqual(submissions, 0)
         XCTAssertEqual(memory.store.load().first?.status, "abandoned")
+        XCTAssertFalse(memory.store.load().first!.conversation.contains { $0.role == "user" })
     }
 
     @MainActor
