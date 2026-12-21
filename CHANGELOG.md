@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.3.4
+
+- Every form's answers now carry the person's current App Store subscription, not only cancellation answers: product, price, billing period, free trial or paying, which day of the trial, and whether renewal is on. A feature request shows the same plan details a cancellation does. Someone with no active subscription is reported as such.
+- Read on the device from StoreKit 2, so it also covers purchases made through RevenueCat or Superwall. It shows no prompt and needs no code change in the app.
+- When the app has RevenueCat configured and gave Paydirt no user ID, the RevenueCat app user ID is attached, so answers can be matched to the customer.
+- A cancellation the app reports without a price, billing period or user ID gets them filled in for the same product. Nothing the app sent is replaced.
+- `Paydirt.shared.setSubscriptionDetailsEnabled(false)` turns all of this off.
+- No new permission and no new privacy-manifest entry: purchase history and user ID were already declared. If your app's App Store privacy answers do not yet list Purchases, add it or turn this off.
+
 ## 2.3.3
 
 - The form uses one text size for everyone. Only the question follows the phone's text-size setting, and only up to a limit (three lines at most for a typical question), so the card stays small enough to tap away from. Before, every text in the form grew with that setting, with no limit.

@@ -30,7 +30,7 @@ actor PaydirtAPIClient: PaydirtConversationClient {
 
     private func authorize(_ request: inout URLRequest) {
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
-        request.setValue("2.3.3", forHTTPHeaderField: "x-paydirt-sdk-version")
+        request.setValue("2.3.4", forHTTPHeaderField: "x-paydirt-sdk-version")
         if let bundleIdentifier, !bundleIdentifier.isEmpty {
             request.setValue(bundleIdentifier, forHTTPHeaderField: "x-paydirt-bundle-id")
         }

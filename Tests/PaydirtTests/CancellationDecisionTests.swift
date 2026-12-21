@@ -172,7 +172,7 @@ final class CancellationDecisionTests: XCTestCase {
         XCTAssertEqual(sent.httpMethod, "POST")
         XCTAssertEqual(sent.url?.path, "/api/cancellations/decide")
         XCTAssertEqual(sent.value(forHTTPHeaderField: "x-api-key"), "pk_test_key")
-        XCTAssertEqual(sent.value(forHTTPHeaderField: "x-paydirt-sdk-version"), "2.3.3")
+        XCTAssertEqual(sent.value(forHTTPHeaderField: "x-paydirt-sdk-version"), "2.3.4")
         XCTAssertEqual(DecideURLProtocol.lastBody?["dedup_key"] as? String, "revenuecat_pro_123")
     }
 

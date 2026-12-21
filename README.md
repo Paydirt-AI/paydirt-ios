@@ -59,7 +59,7 @@ Add to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.3")
+    .package(url: "https://github.com/Paydirt-AI/paydirt-ios", from: "2.3.4")
 ]
 ```
 
@@ -249,6 +249,25 @@ Paydirt.presentForm(
 The Paydirt MCP tool `paydirt_add_feedback_form` creates or reuses a named form
 and gives the coding agent the exact host-app placement, build, Slack, and test
 contract.
+
+### Plan and price on every answer
+
+From 2.3.4, every form's answers carry the person's current App Store
+subscription: product, price, billing period, free trial or paying, which day
+of the trial, and whether renewal is on. Paydirt reads it on the device from
+StoreKit 2, which also sees purchases made through RevenueCat or Superwall, so
+a feature request shows the same details a cancellation does with no extra
+code. If RevenueCat is configured and you gave Paydirt no user ID, its app user
+ID is attached too.
+
+Nothing you put in `metadata` is replaced. To send only your own metadata:
+
+```swift
+Paydirt.shared.setSubscriptionDetailsEnabled(false)
+```
+
+The bundled privacy manifest already declares purchase history and user ID.
+Your app's App Store privacy answers should list Purchases while this is on.
 
 ## Structured Results
 

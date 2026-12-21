@@ -316,13 +316,24 @@ public final class Paydirt: NSObject {
         if let theme = theme {
             self.theme = theme
         }
-        PaydirtLogger.shared.info("SDK", "Paydirt SDK v2.3.3 configured")
+        PaydirtLogger.shared.info("SDK", "Paydirt SDK v2.3.4 configured")
+
+        // Learn the person's plan early so the first form can attach it.
+        PaydirtSubscriptionContext.shared.refresh()
 
         // Retry any pending submissions from previous sessions
         let apiClient = PaydirtAPIClient(apiKey: apiKey, baseURL: self.baseURL)
         Task {
             await PendingSubmissionStore.shared.retryPending(using: apiClient)
         }
+    }
+
+    /// Paydirt attaches the person's current App Store subscription (product,
+    /// price, trial or paid, trial day, renewal) to every form's answers. Pass
+    /// `false` to send only what your own code puts in `metadata`.
+    public func setSubscriptionDetailsEnabled(_ enabled: Bool) {
+        PaydirtSubscriptionContext.shared.setEnabled(enabled)
+        if enabled { PaydirtSubscriptionContext.shared.refresh() }
     }
 
     /// Set the current user ID for tracking

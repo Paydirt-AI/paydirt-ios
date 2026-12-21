@@ -378,7 +378,14 @@ class PaydirtFormViewModel: NSObject, ObservableObject {
 
     private let formId: String
     private let userId: String?
-    private let metadata: [String: Any]?
+    private let baseMetadata: [String: Any]?
+    private let subscriptionContext: PaydirtSubscriptionContext?
+    /// What the app sent, plus the person's current plan, price and trial day
+    /// when the App Store has reported them. Read fresh for every request.
+    private var metadata: [String: Any]? {
+        guard let subscriptionContext else { return baseMetadata }
+        return subscriptionContext.metadata(merging: baseMetadata, userId: userId)
+    }
     private let appContext: String?
     private let apiClient: any PaydirtConversationClient
     private let submissionStore: PendingSubmissionStore
@@ -407,12 +414,14 @@ class PaydirtFormViewModel: NSObject, ObservableObject {
         metadata: [String: Any]?,
         apiClient: any PaydirtConversationClient,
         submissionStore: PendingSubmissionStore = .shared,
+        subscriptionContext: PaydirtSubscriptionContext? = nil,
         onSubmission: ((PaydirtSubmissionResult) -> Void)? = nil
     ) {
         self.formId = form.id
         self.currentQuestion = form.prompt
         self.userId = userId
-        self.metadata = metadata
+        self.baseMetadata = metadata
+        self.subscriptionContext = subscriptionContext
         self.appContext = metadata?["app_context"] as? String
         self.apiClient = apiClient
         self.submissionStore = submissionStore

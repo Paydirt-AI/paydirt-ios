@@ -82,6 +82,7 @@ struct PaydirtFormContainer: View {
     }
 
     private func loadForm() async {
+        PaydirtSubscriptionContext.shared.refresh()
         let client = PaydirtAPIClient(apiKey: apiKey, baseURL: baseURL)
 
         // Check cache first for instant display
@@ -93,6 +94,7 @@ struct PaydirtFormContainer: View {
                     userId: userId,
                     metadata: metadata,
                     apiClient: client,
+                    subscriptionContext: .shared,
                     onSubmission: onSubmission
                 )
             }
@@ -115,6 +117,7 @@ struct PaydirtFormContainer: View {
                         userId: userId,
                         metadata: metadata,
                         apiClient: client,
+                        subscriptionContext: .shared,
                         onSubmission: onSubmission
                     )
                 }
@@ -234,6 +237,7 @@ struct PaydirtCancellationContainer: View {
     }
 
     private func loadForm() async {
+        PaydirtSubscriptionContext.shared.refresh()
         let client = PaydirtAPIClient(apiKey: apiKey, baseURL: baseURL)
 
         // Check cache first for instant display
@@ -245,6 +249,7 @@ struct PaydirtCancellationContainer: View {
                     userId: userId,
                     metadata: metadata,
                     apiClient: client,
+                    subscriptionContext: .shared,
                     onSubmission: onSubmission
                 )
             }
@@ -267,6 +272,7 @@ struct PaydirtCancellationContainer: View {
                         userId: userId,
                         metadata: metadata,
                         apiClient: client,
+                        subscriptionContext: .shared,
                         onSubmission: onSubmission
                     )
                 }
